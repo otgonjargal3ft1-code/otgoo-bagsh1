@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <!-- Viewport settings for responsive mobile, tablet, and desktop rendering -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <title>Бодисын төлвийн өөрчлөлт: Эргэх ба Үл эргэх хувирал</title>
+  <!-- Load Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            pastel: {
+              bg: '#F7F9FC',
+              card: '#FFFFFF',
+              sky: '#E0F2FE',
+              mint: '#DCFCE7',
+              peach: '#FFEDD5',
+              rose: '#FFE4E6',
+              lavender: '#EDE9FE',
+              amber: '#FEF3C7',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom subtle animations and clean scrollbar/range styling */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F7F9FC;
+      color: #1E293B;
+      overflow-x: hidden;
+    }
+
+    input[type="range"].temp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 12px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #38BDF8 0%, #22C55E 35%, #FBBF24 72%, #EF4444 100%);
+      outline: none;
+    }
+
+    input[type="range"].temp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid #0284C7;
+      box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].temp-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    input[type="range"].temp-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid #0284C7;
+      box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
+      cursor: pointer;
+    }
+
+    @keyframes shakeWarning {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .animate-shake {
+      animation: shakeWarning 0.4s ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#F7F9FC] text-slate-800">
+
+  <!-- Top Header -->
+  <header class="w-full bg-white/90 backdrop-blur border-b border-slate-200/80 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 mb-1">
+          <span>⚗️ Физик &amp; Байгалийн ухааны интерактив лаборатори</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          Бодисын төлвийн өөрчлөлт: Эргэх ба Үл эргэх хувирал
+        </h1>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <nav aria-label="Горим сонгох" class="flex flex-wrap sm:flex-nowrap gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200/70">
+        <button
+          id="tab-reversible"
+          type="button"
+          onclick="switchMode('reversible')"
+          class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-sky-700 shadow-sm cursor-pointer">
+          1. Эргэх хувирал
+        </button>
+        <button
+          id="tab-irreversible"
+          type="button"
+          onclick="switchMode('irreversible')"
+          class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 cursor-pointer">
+          2. Үл эргэх хувирал
+        </button>
+        <button
+          id="tab-quiz"
+          type="button"
+          onclick="switchMode('quiz')"
+          class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 cursor-pointer">
+          3. Шалгах сорил
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- =========================================================
+         MODE 1: ЭРГЭХ ХУВИРАЛ — ТӨЛВИЙН ӨӨРЧЛӨЛТ
+         ========================================================= -->
+    <section id="section-reversible" class="space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">
+              Төлвийн өөрчлөлт ба бөөмсийн хөдөлгөөн (Усны жишээ)
+            </h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Температурыг <span class="font-semibold text-sky-700">-40°C</span>-аас <span class="font-semibold text-rose-600">+140°C</span> хооронд өөрчилж, бөөмсийн хөдөлгөөн болон төлвийн шилжилтийг ажиглаарай.
+            </p>
+          </div>
+
+          <!-- Current State Badge -->
+          <div id="state-badge" class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-sky-100 text-sky-900 font-bold text-sm sm:text-base self-start lg:self-auto shadow-xs">
+            <span id="state-dot" class="w-3 h-3 rounded-full bg-sky-500"></span>
+            <span id="state-label">Хатуу төлөв (Мөс)</span>
+          </div>
+        </div>
+
+        <!-- Grid: Canvas + Thermometer & Controls -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+
+          <!-- Left 8 Cols: Particle Simulation Canvas -->
+          <div class="lg:col-span-8 flex flex-col gap-4">
+            <div class="relative w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 shadow-inner" style="min-height: 320px;">
+              <canvas id="reversible-canvas" class="w-full h-80 sm:h-96 block"></canvas>
+
+              <!-- Top-left overlay info -->
+              <div class="absolute top-3 left-3 flex flex-wrap gap-2">
+                <span id="canvas-temp-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-white/90 text-slate-900 shadow">
+                  -15°C
+                </span>
+                <span id="canvas-phase-pill" class="px-3 py-1 rounded-full text-xs font-medium bg-slate-900/75 text-sky-200 backdrop-blur-sm">
+                  Кристал тор дотор хэлбэлзэнэ
+                </span>
+              </div>
+            </div>
+
+            <!-- Temperature Slider & Quick Presets -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <label for="temp-slider" class="text-sm font-bold text-slate-800">
+                  Температур тохируулагч:
+                </label>
+                <span id="slider-readout" class="text-base sm:text-lg font-extrabold text-sky-700 tabular-nums">
+                  -15°C
+                </span>
+              </div>
+
+              <input
+                id="temp-slider"
+                type="range"
+                min="-40"
+                max="140"
+                value="-15"
+                step="1"
+                oninput="onTemperatureChange(this.value)"
+                class="w-full temp-slider cursor-pointer"
+              />
+
+              <div class="flex justify-between text-[11px] font-semibold text-slate-500 px-0.5">
+                <span>-40°C</span>
+                <span class="text-sky-600">0°C (Хайлах/Хөлдөх)</span>
+                <span class="text-amber-600">100°C (Буцлах/Уурших)</span>
+                <span>+140°C</span>
+              </div>
+
+              <!-- Quick Presets -->
+              <div class="pt-2 flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onclick="setPresetTemp(-15)"
+                  class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-200 transition cursor-pointer">
+                  ❄️ Мөс (-15°C)
+                </button>
+                <button
+                  type="button"
+                  onclick="setPresetTemp(25)"
+                  class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-200 transition cursor-pointer">
+                  💧 Ус (25°C)
+                </button>
+                <button
+                  type="button"
+                  onclick="setPresetTemp(110)"
+                  class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-200 transition cursor-pointer">
+                  ☁️ Уур (110°C)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 4 Cols: Live Thermometer & Process Guide -->
+          <div class="lg:col-span-4 flex flex-col justify-between gap-4">
+            <!-- Thermometer Card -->
+            <div class="bg-gradient-to-b from-sky-50 to-white rounded-2xl p-5 border border-sky-200/70 flex flex-col items-center">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+                Шууд термометр
+              </span>
+
+              <!-- Custom SVG Thermometer -->
+              <div class="relative flex items-center justify-center gap-4">
+                <svg width="76" height="200" viewBox="0 0 76 200" class="overflow-visible" aria-label="Термометр">
+                  <!-- Outer glass tube -->
+                  <rect x="26" y="12" width="24" height="136" rx="12" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" />
+                  <!-- Bulb -->
+                  <circle cx="38" cy="162" r="22" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" />
+                  <!-- Dynamic mercury/liquid column -->
+                  <rect id="thermometer-bar" x="31" y="100" width="10" height="50" rx="5" fill="#0EA5E9" />
+                  <circle id="thermometer-bulb" cx="38" cy="162" r="17" fill="#0EA5E9" />
+                  <!-- Scale ticks -->
+                  <line x1="52" y1="26" x2="62" y2="26" stroke="#64748B" stroke-width="2" />
+                  <text x="66" y="30" font-size="10" fill="#475569" font-weight="600">+140°</text>
+
+                  <line x1="52" y1="54" x2="62" y2="54" stroke="#E11D48" stroke-width="2" />
+                  <text x="66" y="58" font-size="10" fill="#E11D48" font-weight="700">100°</text>
+
+                  <line x1="52" y1="112" x2="62" y2="112" stroke="#0284C7" stroke-width="2" />
+                  <text x="66" y="116" font-size="10" fill="#0284C7" font-weight="700">0°</text>
+
+                  <line x1="52" y1="136" x2="62" y2="136" stroke="#64748B" stroke-width="2" />
+                  <text x="66" y="140" font-size="10" fill="#475569" font-weight="600">-40°</text>
+                </svg>
+              </div>
+
+              <div id="thermometer-text" class="mt-3 text-2xl font-extrabold text-slate-900 tabular-nums">
+                -15°C
+              </div>
+              <p id="particle-behavior-desc" class="text-xs text-center text-slate-600 mt-1.5 leading-relaxed">
+                Бөөмсүүд байрандаа тогтмол хэлбэлзэх хөдөлгөөн хийж байна.
+              </p>
+            </div>
+
+            <!-- Reversible Explanation Box -->
+            <div class="bg-amber-50/80 rounded-2xl p-4 border border-amber-200/80">
+              <h3 class="text-sm font-bold text-amber-950 mb-2">
+                🔄 Яагаад эргэх хувирал гэдэг вэ?
+              </h3>
+              <p class="text-xs text-amber-900 leading-relaxed">
+                Бодисын молекулын бүтэц хэвээр хадгалагдаж, зөвхөн бөөмсийн хөдөлгөөний эрч хүч ба хоорондын зай өөрчлөгддөг. Температурыг буцаахад анхны төлөвтөө бүрэн орно.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Four Phase Change Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-100">
+          <div class="rounded-2xl p-4 bg-sky-50/70 border border-sky-100">
+            <div class="text-xs font-bold uppercase text-sky-700">Хатуу → Шингэн</div>
+            <h4 class="font-bold text-slate-900 mt-1">Хайлах (Melting)</h4>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Дулаан авч бөөмсийн хөдөлгөөн эрчимжин хатуу төлвөөс шингэн төлөвт шилжих үзэгдэл (0°C).
+            </p>
+          </div>
+
+          <div class="rounded-2xl p-4 bg-indigo-50/70 border border-indigo-100">
+            <div class="text-xs font-bold uppercase text-indigo-700">Шингэн → Хатуу</div>
+            <h4 class="font-bold text-slate-900 mt-1">Хөлдөх (Freezing)</h4>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Дулаан алдаж бөөмсүүд тогтмол байрлалд орж хатуу төлөвт шилжих эргэх процесс.
+            </p>
+          </div>
+
+          <div class="rounded-2xl p-4 bg-rose-50/70 border border-rose-100">
+            <div class="text-xs font-bold uppercase text-rose-700">Шингэн → Хий</div>
+            <h4 class="font-bold text-slate-900 mt-1">Уурших / Буцлах</h4>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Бөөмсүүд таталцлын хүчийг даван чөлөөтэй хөдөлж хий (уур) болон хувирах үзэгдэл (100°C).
+            </p>
+          </div>
+
+          <div class="rounded-2xl p-4 bg-emerald-50/70 border border-emerald-100">
+            <div class="text-xs font-bold uppercase text-emerald-700">Хий → Шингэн</div>
+            <h4 class="font-bold text-slate-900 mt-1">Конденсацлах</h4>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Хийн бөөмсүүд хөрч хөдөлгөөн нь удаашран дахин шингэн төлөвт шилжих үзэгдэл.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MODE 2: ҮЛ ЭРГЭХ ХУВИРАЛ — ШИНЭ БОДИС ҮҮСЭХ
+         ========================================================= -->
+    <section id="section-irreversible" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">
+              Үл эргэх хувирал: Шинэ бодис ба бүтцийн өөрчлөлт
+            </h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Доорх 4 туршилтын аль нэгийг сонгож урвал/халаалтыг явуулсны дараа <span class="font-semibold text-rose-700">«Хөргөх / Буцаах»</span> товчийг дарж үр дүнг шалгаарай.
+            </p>
+          </div>
+
+          <span class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-rose-100 text-rose-900 font-bold text-xs sm:text-sm self-start md:self-auto">
+            <span>⚠️ Шинэ бодис үүснэ</span>
+          </span>
+        </div>
+
+        <!-- 4 Experiment Selector Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
+          <button
+            id="exp-btn-wood"
+            type="button"
+            onclick="selectIrreversibleExp('wood')"
+            class="exp-selector p-4 rounded-2xl text-left border-2 border-rose-300 bg-rose-50/80 transition cursor-pointer">
+            <div class="text-lg">🔥📄</div>
+            <div class="font-bold text-slate-900 text-sm mt-1">1. Мод / цаас шатах</div>
+            <div class="text-xs text-slate-600 mt-0.5">Хөө тортог, үнс, хий үүсэх</div>
+          </button>
+
+          <button
+            id="exp-btn-egg"
+            type="button"
+            onclick="selectIrreversibleExp('egg')"
+            class="exp-selector p-4 rounded-2xl text-left border border-slate-200 bg-slate-50/70 hover:bg-slate-100 transition cursor-pointer">
+            <div class="text-lg">🥚🍳</div>
+            <div class="font-bold text-slate-900 text-sm mt-1">2. Өндөг чанах</div>
+            <div class="text-xs text-slate-600 mt-0.5">Уургийн бүтэц өөрчлөгдөх</div>
+          </button>
+
+          <button
+            id="exp-btn-bread"
+            type="button"
+            onclick="selectIrreversibleExp('bread')"
+            class="exp-selector p-4 rounded-2xl text-left border border-slate-200 bg-slate-50/70 hover:bg-slate-100 transition cursor-pointer">
+            <div class="text-lg">🍞🫧</div>
+            <div class="font-bold text-slate-900 text-sm mt-1">3. Талх жигнэх / хөөлгөх</div>
+            <div class="text-xs text-slate-600 mt-0.5">Исэлдэлт, хий ба шинэ царцдас</div>
+          </button>
+
+          <button
+            id="exp-btn-rust"
+            type="button"
+            onclick="selectIrreversibleExp('rust')"
+            class="exp-selector p-4 rounded-2xl text-left border border-slate-200 bg-slate-50/70 hover:bg-slate-100 transition cursor-pointer">
+            <div class="text-lg">⚙️🧱</div>
+            <div class="font-bold text-slate-900 text-sm mt-1">4. Төмөр зэврэх</div>
+            <div class="text-xs text-slate-600 mt-0.5">Төмрийн исэл (зэв) үүсэх</div>
+          </button>
+        </div>
+
+        <!-- Experiment Stage -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="relative w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-900" style="min-height: 310px;">
+              <canvas id="irreversible-canvas" class="w-full h-80 block"></canvas>
+              <div id="exp-status-badge" class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold bg-white/90 text-slate-800 shadow">
+                Төлөв: Анхны бодис
+              </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex flex-wrap gap-3">
+              <button
+                id="trigger-reaction-btn"
+                type="button"
+                onclick="triggerIrreversibleReaction()"
+                class="flex-1 min-w-[160px] px-5 py-3 rounded-2xl font-bold text-sm bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition cursor-pointer">
+                🔥 Урвал / Халаалт эхлүүлэх
+              </button>
+
+              <button
+                id="revert-attempt-btn"
+                type="button"
+                onclick="attemptRevertIrreversible()"
+                class="flex-1 min-w-[180px] px-5 py-3 rounded-2xl font-bold text-sm bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 transition cursor-pointer">
+                ❄️ Хөргөх / Буцаах (Үл эргэнэ!)
+              </button>
+
+              <button
+                type="button"
+                onclick="resetIrreversibleExp()"
+                class="px-4 py-3 rounded-2xl font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                Дахин эхлэх
+              </button>
+            </div>
+
+            <!-- Warning / Feedback Banner when trying to revert -->
+            <div id="revert-feedback-box" class="hidden rounded-2xl p-4 bg-rose-50 border border-rose-200 text-rose-950 text-xs sm:text-sm leading-relaxed">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Right 5 Cols: Scientific Explanation & Comparison -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200/80">
+              <h3 id="exp-detail-title" class="text-base font-bold text-slate-900">
+                Мод / цаас шатах
+              </h3>
+              <p id="exp-detail-desc" class="text-sm text-slate-700 mt-2 leading-relaxed">
+                Целлюлоз хүчилтөрөгчтэй урвалд орж нүүрсхүчлийн хий, усны уур, үнс болон хөө тортог үүсгэнэ. Үнсийг хөргөснөөр дахин цаас эсвэл мод болохгүй.
+              </p>
+              <div id="exp-products-box" class="mt-4 pt-3 border-t border-slate-200/80 text-xs text-slate-600">
+                <span class="font-bold text-slate-800">Үүсэх бүтээгдэхүүн:</span> Үнс, хөө тортог (нүүрстөрөгч), CO₂ ба усны уур.
+              </div>
+            </div>
+
+            <!-- Physical vs Chemical/Irreversible Comparison Card -->
+            <div class="bg-indigo-50/70 rounded-2xl p-5 border border-indigo-200/70 space-y-2.5">
+              <h4 class="text-sm font-bold text-indigo-950">
+                ⚖️ Эргэх ба Үл эргэх хувирлын ялгаа
+              </h4>
+              <p class="text-xs text-indigo-900 leading-relaxed">
+                <strong>Эргэх хувирал (Физик төлөв):</strong> Шинэ бодис үүсэхгүй, нөхцөлийг буцаахад анхны хэлбэр/төлөвтөө орно (мөс хайлж, дахин хөлдөх).
+              </p>
+              <p class="text-xs text-indigo-900 leading-relaxed">
+                <strong>Үл эргэх хувирал (Хими/Бүтцийн):</strong> Шинэ шинж чанартай бодис үүсэх эсвэл молекулын бүтэц бүрмөсөн өөрчлөгдөх тул хөргөөд ч буцаах боломжгүй.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MODE 3: ШАЛГАХ СОРИЛ (5 АСУУЛТ)
+         ========================================================= -->
+    <section id="section-quiz" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">
+              Мэдлэг шалгах сорил
+            </h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Эргэх болон үл эргэх хувирлын талаарх 5 асуултад хариулж өөрийгөө шалгаарай.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="px-4 py-2 rounded-2xl bg-emerald-100 text-emerald-900 font-bold text-sm">
+              Оноо: <span id="quiz-score">0</span> / 5
+            </div>
+            <button
+              type="button"
+              onclick="resetQuiz()"
+              class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+              Дахин өгөх
+            </button>
+          </div>
+        </div>
+
+        <div id="quiz-container" class="mt-6 space-y-5">
+          <!-- Questions rendered by JS -->
+        </div>
+
+        <div id="quiz-summary" class="hidden mt-6 p-5 rounded-2xl bg-sky-50 border border-sky-200 text-center">
+          <h3 id="quiz-summary-title" class="text-lg font-bold text-slate-900"></h3>
+          <p id="quiz-summary-text" class="text-sm text-slate-700 mt-1"></p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="w-full py-5 px-4 text-center text-xs text-slate-500 border-t border-slate-200/70 bg-white/60">
+    Бодисын төлвийн өөрчлөлт — Интерактив боловсролын симуляци
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & TAB MANAGEMENT
+    // =========================================================================
+    let currentMode = 'reversible';
+    let currentTemp = -15; // Range: -40 to +140 °C
+
+    // Particles for Mode 1 Canvas
+    const NUM_PARTICLES = 48;
+    let particles = [];
+    let revCanvas, revCtx;
+    let irrCanvas, irrCtx;
+
+    // Mode 2 Irreversible Experiment State
+    const IRR_EXPERIMENTS = {
+      wood: {
+        title: 'Мод / цаас шатах',
+        desc: 'Целлюлоз хүчилтөрөгчтэй урвалд орж нүүрсхүчлийн хий, усны уур, үнс болон хөө тортог үүсгэнэ. Үнсийг хөргөснөөр дахин цаас эсвэл мод болохгүй.',
+        products: 'Үнс, хөө тортог (нүүрстөрөгч), CO₂ ба усны уур.',
+        revertMsg: 'Хөргөсөн ч үнс болон хөө тортог дахин цаас/мод болохгүй! Шаталтын явцад шинэ бодисууд үүсэж, хийн бүтээгдэхүүнүүд агаарт тархсан.'
+      },
+      egg: {
+        title: 'Өндөг чанах',
+        desc: 'Халуунд өндөгний цагаан болон шар дахь уургийн молекулуудын гинж задарч, шинэ байрлалд холбогдон бүтэц нь өөрчлөгдөнө (денатураци).',
+        products: 'Бүтэц нь өөрчлөгдсөн хатуу уураг.',
+        revertMsg: 'Хөргөгчинд хийж хөргөсөн ч чанасан өндөг түүхий шингэн байдалдаа буцаж орохгүй. Уургийн молекулын бүтэц бүрмөсөн өөрчлөгдсөн.'
+      },
+      bread: {
+        title: 'Талх жигнэх / хөөлгөх',
+        desc: 'Хөрөнгө болон халаалтын нөлөөгөөр нүүрсхүчлийн хий үүсэж зуурмагийг хөөлгөн, цардуул ба уургийн хувирлаар зөөлөн цоорхой бүтэц, бор царцдас бий болно.',
+        products: 'Шинэ химийн бүтэцтэй царцдас, зөөлөн талх, ялгарсан хий.',
+        revertMsg: 'Талхыг хөргөөд ч дахин гурил, ус, хөрөнгийн зуурмаг болгож чадахгүй. Дулааны нөлөөгөөр олон тооны үл эргэх химийн урвал явагдсан.'
+      },
+      rust: {
+        title: 'Төмөр зэврэх',
+        desc: 'Төмөр нь чийг ба хүчилтөрөгчийн оролцоотойгоор урвалд орж улаан хүрэн өнгийн төмрийн исэл (зэв)-ийг үүсгэнэ.',
+        products: 'Төмрийн исэл (зэв — хэврэг, шинэ бодис).',
+        revertMsg: 'Зэвэрсэн төмрийг хөргөснөөр зэв арилахгүй. Төмөр ба хүчилтөрөгч нэгдэж огт өөр шинж чанартай шинэ бодис (зэв) үүсгэсэн.'
+      }
+    };
+
+    let selectedExpKey = 'wood';
+    let expStage = 'initial'; // 'initial' | 'reacting' | 'done'
+    let expProgress = 0; // 0 to 1
+    let irrParticles = []; // smoke / sparks / bubbles
+
+    // Mode 3 Quiz Data (5 Mongolian questions)
+    const QUIZ_QUESTIONS = [
+      {
+        q: '1. Аль нь ЭРГЭХ хувирал (төлвийн өөрчлөлт) вэ?',
+        options: [
+          'Цаасыг шатааж үнс болгох',
+          'Мөсийг хайлуулж ус болгоод дахин хөлдөөх',
+          'Төмөр хадаасыг зэврүүлэх',
+          'Өндөг чанаж болгох'
+        ],
+        correct: 1,
+        explain: 'Мөс хайлж ус болоод, дахин хөлдөхөд усны молекулын бүтэц хэвээр байх тул эргэх хувирал юм.'
+      },
+      {
+        q: '2. Ус 100°C-аас дээш халах үед бөөмсийн хөдөлгөөнд ямар өөрчлөлт гарах вэ?',
+        options: [
+          'Бөөмсүүд огт хөдөлгөөнгүй зогсоно',
+          'Бөөмсүүд зөвхөн жижиг тойрог дотор чичирнэ',
+          'Бөөмсүүд хурдан хөдөлж, хоорондын зай ихсэн хийн төлөвт шилжинэ',
+          'Усны молекулууд төмөр болон хувирна'
+        ],
+        correct: 2,
+        explain: 'Уурших үед молекулууд кинетик энерги авч, хоорондын таталцлыг даван чөлөөтэй хөдөлнө.'
+      },
+      {
+        q: '3. Яагаад чанасан өндгийг хөргөснөөр түүхий болгож чадахгүй вэ?',
+        options: [
+          'Учир нь хөргөх хугацаа хангалтгүй байдаг',
+          'Уургийн бүтэц дулааны нөлөөгөөр үл эргэх байдлаар өөрчлөгдсөн тул',
+          'Учир нь өндөг зөвхөн 0°C-т түүхий болдог',
+          'Учир нь уур нь усанд уусчихсан'
+        ],
+        correct: 1,
+        explain: 'Өндөг чанахад уургийн молекулуудын бүтэц бүрмөсөн өөрчлөгддөг тул энэ нь үл эргэх хувирал юм.'
+      },
+      {
+        q: '4. Хийн төлөвт байгаа усны уур хөрч шингэн ус болох процессыг юу гэдэг вэ?',
+        options: [
+          'Хайлах',
+          'Хөлдөх',
+          'Конденсацлах',
+          'Шатах'
+        ],
+        correct: 2,
+        explain: 'Хий (уур) хөрч шингэн төлөвт шилжих үзэгдлийг конденсацлах гэнэ.'
+      },
+      {
+        q: '5. Үл эргэх хувирлын гол шинж тэмдэг аль нь вэ?',
+        options: [
+          'Температурыг өөрчлөхөд анхны төлөвтөө хялбар ордог',
+          'Шинэ бодис үүсэх эсвэл бодисын дотоод бүтэц бүрмөсөн өөрчлөгддөг',
+          'Зөвхөн хэлбэр нь өөрчлөгдөөд бодис нь хэвээр үлддэг',
+          'Зөвхөн ус болон мөсөнд тохиолддог'
+        ],
+        correct: 1,
+        explain: 'Үл эргэх хувирлын үед шинэ бодис үүсдэг эсвэл молекулын бүтэц өөрчлөгдөж буцаах боломжгүй болдог.'
+      }
+    ];
+
+    let quizAnswers = Array(QUIZ_QUESTIONS.length).fill(null);
+
+    function switchMode(mode) {
+      currentMode = mode;
+
+      const sections = {
+        reversible: document.getElementById('section-reversible'),
+        irreversible: document.getElementById('section-irreversible'),
+        quiz: document.getElementById('section-quiz')
+      };
+
+      const tabs = {
+        reversible: document.getElementById('tab-reversible'),
+        irreversible: document.getElementById('tab-irreversible'),
+        quiz: document.getElementById('tab-quiz')
+      };
+
+      Object.keys(sections).forEach(key => {
+        if (key === mode) {
+          sections[key].classList.remove('hidden');
+          tabs[key].className = 'flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-sky-700 shadow-sm cursor-pointer';
+        } else {
+          sections[key].classList.add('hidden');
+          tabs[key].className = 'flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 cursor-pointer';
+        }
+      });
+
+      // Resize canvases when switching into canvas modes
+      requestAnimationFrame(() => {
+        resizeCanvases();
+      });
+    }
+
+    // =========================================================================
+    // 2. MODE 1: REVERSIBLE STATE SIMULATION & CANVAS
+    // =========================================================================
+    function getMatterState(temp) {
+      if (temp <= 0) return 'solid';
+      if (temp < 100) return 'liquid';
+      return 'gas';
+    }
+
+    function initParticles() {
+      particles = [];
+      const cols = 8;
+      const rows = 6;
+      for (let i = 0; i < NUM_PARTICLES; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        particles.push({
+          gridCol: col,
+          gridRow: row,
+          x: 0.2 + (col / (cols - 1)) * 0.6,
+          y: 0.25 + (row / (rows - 1)) * 0.55,
+          vx: (Math.random() - 0.5) * 0.004,
+          vy: (Math.random() - 0.5) * 0.004,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function onTemperatureChange(val) {
+      currentTemp = Number(val);
+      updateTemperatureUI();
+    }
+
+    function setPresetTemp(val) {
+      currentTemp = val;
+      const slider = document.getElementById('temp-slider');
+      if (slider) slider.value = val;
+      updateTemperatureUI();
+    }
+
+    function updateTemperatureUI() {
+      const state = getMatterState(currentTemp);
+      const formattedTemp = `${currentTemp > 0 ? '+' + currentTemp : currentTemp}°C`;
+
+      document.getElementById('slider-readout').textContent = formattedTemp;
+      document.getElementById('canvas-temp-pill').textContent = formattedTemp;
+      document.getElementById('thermometer-text').textContent = formattedTemp;
+
+      const badge = document.getElementById('state-badge');
+      const dot = document.getElementById('state-dot');
+      const label = document.getElementById('state-label');
+      const phasePill = document.getElementById('canvas-phase-pill');
+      const behaviorDesc = document.getElementById('particle-behavior-desc');
+
+      if (state === 'solid') {
+        badge.className = 'inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-sky-100 text-sky-900 font-bold text-sm sm:text-base self-start lg:self-auto shadow-xs';
+        dot.className = 'w-3 h-3 rounded-full bg-sky-500';
+        label.textContent = currentTemp === 0 ? 'Хайлах / Хөлдөх зааг (0°C)' : 'Хатуу төлөв (Мөс)';
+        phasePill.textContent = 'Кристал тор дотор хэлбэлзэнэ';
+        behaviorDesc.textContent = 'Бөөмсүүд байрандаа тогтмол хэлбэлзэх хөдөлгөөн хийж байна.';
+      } else if (state === 'liquid') {
+        badge.className = 'inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-emerald-100 text-emerald-900 font-bold text-sm sm:text-base self-start lg:self-auto shadow-xs';
+        dot.className = 'w-3 h-3 rounded-full bg-emerald-500';
+        label.textContent = 'Шингэн төлөв (Ус)';
+        phasePill.textContent = 'Бөөмсүүд хоорондоо гулсаж хөдөлнө';
+        behaviorDesc.textContent = 'Бөөмсүүд ойрхон боловч бие биеэ дайран чөлөөтэй гулсаж байна.';
+      } else {
+        badge.className = 'inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-rose-100 text-rose-900 font-bold text-sm sm:text-base self-start lg:self-auto shadow-xs';
+        dot.className = 'w-3 h-3 rounded-full bg-rose-500';
+        label.textContent = currentTemp === 100 ? 'Буцлах зааг (100°C)' : 'Хийн төлөв (Уур)';
+        phasePill.textContent = 'Бөөмсүүд хурдан, эмх замбараагүй хөдөлнө';
+        behaviorDesc.textContent = 'Бөөмсүүд их хурдтайгаар бүх чиглэлд тархан хөдөлж байна.';
+      }
+
+      // Update SVG Thermometer bar (-40 to +140 => 180 deg span)
+      const ratio = Math.max(0, Math.min(1, (currentTemp - (-40)) / 180));
+      const minY = 22;
+      const maxY = 148;
+      const currentY = maxY - ratio * (maxY - minY);
+      const bar = document.getElementById('thermometer-bar');
+      const bulb = document.getElementById('thermometer-bulb');
+
+      if (bar && bulb) {
+        bar.setAttribute('y', currentY.toFixed(1));
+        bar.setAttribute('height', (152 - currentY).toFixed(1));
+        const color = currentTemp <= 0 ? '#0EA5E9' : currentTemp < 100 ? '#10B981' : '#EF4444';
+        bar.setAttribute('fill', color);
+        bulb.setAttribute('fill', color);
+      }
+    }
+
+    function drawReversibleCanvas() {
+      if (!revCanvas || !revCtx) return;
+      const w = revCanvas.width;
+      const h = revCanvas.height;
+      if (w === 0 || h === 0) return;
+
+      revCtx.clearRect(0, 0, w, h);
+
+      const state = getMatterState(currentTemp);
+
+      // Subtle background gradient depending on temperature
+      const bgGrad = revCtx.createLinearGradient(0, 0, 0, h);
+      if (state === 'solid') {
+        bgGrad.addColorStop(0, '#082F49');
+        bgGrad.addColorStop(1, '#0F172A');
+      } else if (state === 'liquid') {
+        bgGrad.addColorStop(0, '#064E3B');
+        bgGrad.addColorStop(1, '#0F172A');
+      } else {
+        bgGrad.addColorStop(0, '#4C0519');
+        bgGrad.addColorStop(1, '#0F172A');
+      }
+      revCtx.fillStyle = bgGrad;
+      revCtx.fillRect(0, 0, w, h);
+
+      // Draw water level line when liquid
+      if (state === 'liquid') {
+        const waterTop = h * 0.42;
+        revCtx.fillStyle = 'rgba(56, 189, 248, 0.10)';
+        revCtx.fillRect(0, waterTop, w, h - waterTop);
+        revCtx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+        revCtx.setLineDash([6, 6]);
+        revCtx.beginPath();
+        revCtx.moveTo(0, waterTop);
+        revCtx.lineTo(w, waterTop);
+        revCtx.stroke();
+        revCtx.setLineDash([]);
+      }
+
+      // Vibration / speed factor
+      const tempNorm = (currentTemp + 40) / 180; // 0..1
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.phase += 0.06 + tempNorm * 0.14;
+
+        if (state === 'solid') {
+          // Lattice positions
+          const targetX = w * (0.22 + (p.gridCol / 7) * 0.56);
+          const targetY = h * (0.28 + (p.gridRow / 5) * 0.46);
+          const vibAmp = 1.5 + Math.max(0, (currentTemp + 40) / 40) * 3.5;
+
+          const drawX = targetX + Math.cos(p.phase * 1.7) * vibAmp;
+          const drawY = targetY + Math.sin(p.phase * 2.1) * vibAmp;
+
+          // Draw subtle bond lines in solid lattice
+          revCtx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
+          revCtx.lineWidth = 1.2;
+          if (p.gridCol < 7) {
+            const nextX = w * (0.22 + ((p.gridCol + 1) / 7) * 0.56);
+            revCtx.beginPath();
+            revCtx.moveTo(drawX, drawY);
+            revCtx.lineTo(nextX, targetY);
+            revCtx.stroke();
+          }
+
+          drawParticleSphere(revCtx, drawX, drawY, 8, '#38BDF8', '#E0F2FE');
+        } else if (state === 'liquid') {
+          // Lower half sliding motion
+          const speed = 1.1 + tempNorm * 1.6;
+          if (!p._px) {
+            p._px = w * (0.15 + Math.random() * 0.7);
+            p._py = h * (0.48 + Math.random() * 0.42);
+            p._pvx = (Math.random() - 0.5) * speed * 1.4;
+            p._pvy = (Math.random() - 0.5) * speed * 0.9;
+          }
+          p._px += p._pvx + Math.cos(p.phase) * 0.35;
+          p._py += p._pvy + Math.sin(p.phase) * 0.25;
+
+          const minX = 20, maxX = w - 20;
+          const minY = h * 0.45, maxY = h - 20;
+          if (p._px < minX) { p._px = minX; p._pvx = Math.abs(p._pvx); }
+          if (p._px > maxX) { p._px = maxX; p._pvx = -Math.abs(p._pvx); }
+          if (p._py < minY) { p._py = minY; p._pvy = Math.abs(p._pvy); }
+          if (p._py > maxY) { p._py = maxY; p._pvy = -Math.abs(p._pvy); }
+
+          drawParticleSphere(revCtx, p._px, p._py, 8, '#34D399', '#D1FAE5');
+        } else {
+          // Gas: fast random movement across whole container
+          const speed = 2.6 + Math.max(0, (currentTemp - 100) * 0.05);
+          if (!p._gx) {
+            p._gx = 30 + Math.random() * (w - 60);
+            p._gy = 30 + Math.random() * (h - 60);
+            const angle = Math.random() * Math.PI * 2;
+            p._gvx = Math.cos(angle) * speed;
+            p._gvy = Math.sin(angle) * speed;
+          }
+          p._gx += p._gvx;
+          p._gy += p._gvy;
+
+          const pad = 16;
+          if (p._gx < pad) { p._gx = pad; p._gvx = Math.abs(p._gvx); }
+          if (p._gx > w - pad) { p._gx = w - pad; p._gvx = -Math.abs(p._gvx); }
+          if (p._gy < pad) { p._gy = pad; p._gvy = Math.abs(p._gvy); }
+          if (p._gy > h - pad) { p._gy = h - pad; p._gvy = -Math.abs(p._gvy); }
+
+          drawParticleSphere(revCtx, p._gx, p._gy, 7.5, '#FB7185', '#FFE4E6');
+        }
+      }
+    }
+
+    function drawParticleSphere(ctx, x, y, r, baseColor, highlightColor) {
+      const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+      grad.addColorStop(0, highlightColor);
+      grad.addColorStop(0.7, baseColor);
+      grad.addColorStop(1, 'rgba(15, 23, 42, 0.4)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // =========================================================================
+    // 3. MODE 2: IRREVERSIBLE CHANGE SIMULATION & CANVAS
+    // =========================================================================
+    function selectIrreversibleExp(key) {
+      selectedExpKey = key;
+      expStage = 'initial';
+      expProgress = 0;
+      irrParticles = [];
+
+      document.querySelectorAll('.exp-selector').forEach(btn => {
+        btn.className = 'exp-selector p-4 rounded-2xl text-left border border-slate-200 bg-slate-50/70 hover:bg-slate-100 transition cursor-pointer';
+      });
+
+      const activeBtn = document.getElementById('exp-btn-' + key);
+      if (activeBtn) {
+        activeBtn.className = 'exp-selector p-4 rounded-2xl text-left border-2 border-rose-300 bg-rose-50/80 transition cursor-pointer';
+      }
+
+      const data = IRR_EXPERIMENTS[key];
+      document.getElementById('exp-detail-title').textContent = data.title;
+      document.getElementById('exp-detail-desc').textContent = data.desc;
+      document.getElementById('exp-products-box').innerHTML = `<span class="font-bold text-slate-800">Үүсэх бүтээгдэхүүн:</span> ${data.products}`;
+      document.getElementById('exp-status-badge').textContent = 'Төлөв: Анхны бодис';
+      document.getElementById('revert-feedback-box').classList.add('hidden');
+    }
+
+    function triggerIrreversibleReaction() {
+      expStage = 'reacting';
+      expProgress = 0.05;
+      document.getElementById('exp-status-badge').textContent = 'Төлөв: Урвал явагдаж байна...';
+      document.getElementById('revert-feedback-box').classList.add('hidden');
+
+      // Spawn visual particles (sparks/smoke/bubbles)
+      irrParticles = [];
+      for (let i = 0; i < 32; i++) {
+        irrParticles.push({
+          x: 0.35 + Math.random() * 0.3,
+          y: 0.45 + Math.random() * 0.2,
+          vy: -(0.6 + Math.random() * 1.8),
+          vx: (Math.random() - 0.5) * 1.2,
+          r: 3 + Math.random() * 6,
+          alpha: 0.9
+        });
+      }
+    }
+
+    function attemptRevertIrreversible() {
+      const box = document.getElementById('revert-feedback-box');
+      const data = IRR_EXPERIMENTS[selectedExpKey];
+
+      if (expStage === 'initial') {
+        box.className = 'rounded-2xl p-4 bg-sky-50 border border-sky-200 text-sky-950 text-xs sm:text-sm leading-relaxed';
+        box.innerHTML = '<strong>Санамж:</strong> Бодис одоогоор анхны төлөвтөө байна. Эхлээд <em>«Урвал / Халаалт эхлүүлэх»</em> товчийг дарж өөрчлөлтийг явуулаарай.';
+        box.classList.remove('hidden');
+        return;
+      }
+
+      // Irreversible! Do NOT revert expStage back to 'initial'
+      box.className = 'rounded-2xl p-4 bg-rose-50 border border-rose-300 text-rose-950 text-xs sm:text-sm leading-relaxed animate-shake';
+      box.innerHTML = `<strong>❌ Буцаах боломжгүй (Үл эргэх хувирал):</strong> ${data.revertMsg}`;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.remove('animate-shake'), 450);
+    }
+
+    function resetIrreversibleExp() {
+      selectIrreversibleExp(selectedExpKey);
+    }
+
+    function drawIrreversibleCanvas() {
+      if (!irrCanvas || !irrCtx) return;
+      const w = irrCanvas.width;
+      const h = irrCanvas.height;
+      if (w === 0 || h === 0) return;
+
+      irrCtx.clearRect(0, 0, w, h);
+      irrCtx.fillStyle = '#0F172A';
+      irrCtx.fillRect(0, 0, w, h);
+
+      if (expStage === 'reacting') {
+        expProgress = Math.min(1, expProgress + 0.015);
+        if (expProgress >= 1) {
+          expStage = 'done';
+          document.getElementById('exp-status-badge').textContent = 'Төлөв: Үл эргэх өөрчлөлт дууссан';
+        }
+      }
+
+      const cx = w * 0.5;
+      const cy = h * 0.58;
+
+      if (selectedExpKey === 'wood') {
+        // Draw paper/wood turning into dark ash + soot
+        const ashMix = expStage === 'initial' ? 0 : expProgress;
+        irrCtx.save();
+        irrCtx.translate(cx, cy);
+
+        // Log / paper shape
+        irrCtx.fillStyle = lerpHex('#D97706', '#27272A', ashMix);
+        irrCtx.beginPath();
+        irrCtx.roundRect(-70, -18, 140, 36, 8);
+        irrCtx.fill();
+
+        // Flame while reacting
+        if (expStage === 'reacting') {
+          const flicker = Math.sin(Date.now() * 0.02) * 6;
+          irrCtx.fillStyle = '#F97316';
+          irrCtx.beginPath();
+          irrCtx.moveTo(-25, -18);
+          irrCtx.quadraticCurveTo(0, -68 + flicker, 25, -18);
+          irrCtx.fill();
+        }
+        irrCtx.restore();
+
+        irrCtx.fillStyle = '#E2E8F0';
+        irrCtx.font = 'bold 13px Inter, sans-serif';
+        irrCtx.textAlign = 'center';
+        irrCtx.fillText(
+          expStage === 'initial' ? 'Цэвэр мод / цаас' : 'Үнс ба хөө тортог (Шинэ бодис)',
+          cx,
+          h - 24
+        );
+      } else if (selectedExpKey === 'egg') {
+        const cookedMix = expStage === 'initial' ? 0 : expProgress;
+        irrCtx.save();
+        irrCtx.translate(cx, cy);
+
+        // Egg white outer
+        irrCtx.fillStyle = lerpHex('#FEF3C7', '#F8FAFC', cookedMix);
+        irrCtx.beginPath();
+        irrCtx.ellipse(0, 0, 72, 46, 0, 0, Math.PI * 2);
+        irrCtx.fill();
+
+        // Yolk inner
+        irrCtx.fillStyle = lerpHex('#FBBF24', '#F59E0B', cookedMix);
+        irrCtx.beginPath();
+        irrCtx.arc(0, 0, cookedMix > 0.5 ? 20 : 24, 0, Math.PI * 2);
+        irrCtx.fill();
+
+        irrCtx.restore();
+
+        irrCtx.fillStyle = '#E2E8F0';
+        irrCtx.font = 'bold 13px Inter, sans-serif';
+        irrCtx.textAlign = 'center';
+        irrCtx.fillText(
+          expStage === 'initial' ? 'Түүхий өндөг (Шингэн уураг)' : 'Чанасан өндөг (Өөрчлөгдсөн уургийн бүтэц)',
+          cx,
+          h - 24
+        );
+      } else if (selectedExpKey === 'bread') {
+        const bakedMix = expStage === 'initial' ? 0 : expProgress;
+        const scaleX = 1 + bakedMix * 0.16;
+        const scaleY = 1 + bakedMix * 0.24;
+
+        irrCtx.save();
+        irrCtx.translate(cx, cy + 8);
+        irrCtx.scale(scaleX, scaleY);
+
+        irrCtx.fillStyle = lerpHex('#FDE68A', '#B45309', bakedMix);
+        irrCtx.beginPath();
+        irrCtx.roundRect(-64, -32, 128, 52, [28, 28, 10, 10]);
+        irrCtx.fill();
+
+        // Air pores when baked
+        if (bakedMix > 0.3) {
+          irrCtx.fillStyle = 'rgba(255, 251, 235, 0.35)';
+          const pores = [[-26, -8, 4], [12, -14, 5], [28, 4, 3.5], [-8, 6, 4.5]];
+          pores.forEach(([px, py, pr]) => {
+            irrCtx.beginPath();
+            irrCtx.arc(px, py, pr, 0, Math.PI * 2);
+            irrCtx.fill();
+          });
+        }
+        irrCtx.restore();
+
+        irrCtx.fillStyle = '#E2E8F0';
+        irrCtx.font = 'bold 13px Inter, sans-serif';
+        irrCtx.textAlign = 'center';
+        irrCtx.fillText(
+          expStage === 'initial' ? 'Түүхий зуурмаг' : 'Хөөсөн, жигнэсэн талх (Шинэ бүтэц)',
+          cx,
+          h - 24
+        );
+      } else if (selectedExpKey === 'rust') {
+        const rustMix = expStage === 'initial' ? 0 : expProgress;
+        irrCtx.save();
+        irrCtx.translate(cx, cy);
+
+        irrCtx.fillStyle = lerpHex('#94A3B8', '#C2410C', rustMix);
+        irrCtx.beginPath();
+        irrCtx.roundRect(-75, -14, 150, 28, 6);
+        irrCtx.fill();
+
+        // Rust patches
+        if (rustMix > 0.15) {
+          irrCtx.fillStyle = `rgba(234, 88, 12, ${rustMix * 0.85})`;
+          for (let k = -50; k <= 50; k += 25) {
+            irrCtx.beginPath();
+            irrCtx.arc(k, Math.sin(k) * 6, 7 + rustMix * 5, 0, Math.PI * 2);
+            irrCtx.fill();
+          }
+        }
+        irrCtx.restore();
+
+        irrCtx.fillStyle = '#E2E8F0';
+        irrCtx.font = 'bold 13px Inter, sans-serif';
+        irrCtx.textAlign = 'center';
+        irrCtx.fillText(
+          expStage === 'initial' ? 'Цэвэр төмөр' : 'Зэвэрсэн төмөр (Төмрийн исэл — шинэ бодис)',
+          cx,
+          h - 24
+        );
+      }
+
+      // Draw rising smoke/reaction particles
+      if (expStage === 'reacting' || expStage === 'done') {
+        irrParticles.forEach(pt => {
+          pt.y += pt.vy * 0.4;
+          pt.x += pt.vx * 0.0015;
+          if (pt.y < 30) {
+            pt.y = cy - 10;
+            pt.x = 0.38 + Math.random() * 0.24;
+          }
+          irrCtx.fillStyle = selectedExpKey === 'wood'
+            ? 'rgba(148, 163, 184, 0.45)'
+            : 'rgba(253, 186, 116, 0.45)';
+          irrCtx.beginPath();
+          irrCtx.arc(pt.x * w, pt.y, pt.r, 0, Math.PI * 2);
+          irrCtx.fill();
+        });
+      }
+    }
+
+    function lerpHex(hexA, hexB, t) {
+      const a = parseInt(hexA.slice(1), 16);
+      const b = parseInt(hexB.slice(1), 16);
+      const rA = (a >> 16) & 255, gA = (a >> 8) & 255, bA = a & 255;
+      const rB = (b >> 16) & 255, gB = (b >> 8) & 255, bB = b & 255;
+      const r = Math.round(rA + (rB - rA) * t);
+      const g = Math.round(gA + (gB - gA) * t);
+      const bl = Math.round(bA + (bB - bA) * t);
+      return `rgb(${r}, ${g}, ${bl})`;
+    }
+
+    // =========================================================================
+    // 4. MODE 3: QUIZ LOGIC
+    // =========================================================================
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = '';
+
+      QUIZ_QUESTIONS.forEach((item, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'p-5 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-3';
+
+        const title = document.createElement('h3');
+        title.className = 'font-bold text-slate-900 text-sm sm:text-base';
+        title.textContent = item.q;
+        card.appendChild(title);
+
+        const optionsGrid = document.createElement('div');
+        optionsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+
+        const chosen = quizAnswers[qIdx];
+
+        item.options.forEach((optText, optIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = optText;
+
+          let btnClass = 'p-3 rounded-xl text-left text-xs sm:text-sm font-medium border transition cursor-pointer ';
+
+          if (chosen === null) {
+            btnClass += 'bg-white hover:bg-sky-50 text-slate-800 border-slate-200';
+          } else if (optIdx === item.correct) {
+            btnClass += 'bg-emerald-100 text-emerald-950 border-emerald-400 font-semibold';
+          } else if (optIdx === chosen) {
+            btnClass += 'bg-rose-100 text-rose-950 border-rose-400';
+          } else {
+            btnClass += 'bg-white/60 text-slate-400 border-slate-200';
+          }
+
+          btn.className = btnClass;
+          btn.onclick = () => handleQuizAnswer(qIdx, optIdx);
+          optionsGrid.appendChild(btn);
+        });
+
+        card.appendChild(optionsGrid);
+
+        if (chosen !== null) {
+          const feedback = document.createElement('div');
+          const isCorrect = chosen === item.correct;
+          feedback.className = isCorrect
+            ? 'text-xs sm:text-sm p-3 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200'
+            : 'text-xs sm:text-sm p-3 rounded-xl bg-rose-50 text-rose-900 border border-rose-200';
+          feedback.innerHTML = `<strong>${isCorrect ? '✅ Зөв!' : '❌ Буруу:'}</strong> ${item.explain}`;
+          card.appendChild(feedback);
+        }
+
+        container.appendChild(card);
+      });
+
+      updateQuizScore();
+    }
+
+    function handleQuizAnswer(qIdx, optIdx) {
+      quizAnswers[qIdx] = optIdx;
+      renderQuiz();
+    }
+
+    function updateQuizScore() {
+      let score = 0;
+      let answeredCount = 0;
+      quizAnswers.forEach((ans, idx) => {
+        if (ans !== null) {
+          answeredCount++;
+          if (ans === QUIZ_QUESTIONS[idx].correct) score++;
+        }
+      });
+
+      document.getElementById('quiz-score').textContent = score;
+
+      const summary = document.getElementById('quiz-summary');
+      if (answeredCount === QUIZ_QUESTIONS.length) {
+        summary.classList.remove('hidden');
+        document.getElementById('quiz-summary-title').textContent = `Таны нийт оноо: ${score} / ${QUIZ_QUESTIONS.length}`;
+        if (score === 5) {
+          document.getElementById('quiz-summary-text').textContent = 'Гайхалтай! Та эргэх болон үл эргэх хувирлыг маш сайн ялгаж сурчээ.';
+        } else if (score >= 3) {
+          document.getElementById('quiz-summary-text').textContent = 'Сайн байна! Алдсан асуултын тайлбарыг уншаад симуляцийг дахин туршаад үзээрэй.';
+        } else {
+          document.getElementById('quiz-summary-text').textContent = 'Эхний хоёр хэсгийн туршилтыг ажиглаад сорилыг дахин өгч үзээрэй.';
+        }
+      } else {
+        summary.classList.add('hidden');
+      }
+    }
+
+    function resetQuiz() {
+      quizAnswers = Array(QUIZ_QUESTIONS.length).fill(null);
+      renderQuiz();
+    }
+
+    // =========================================================================
+    // 5. RESPONSIVE CANVAS SIZING & ANIMATION LOOP
+    // =========================================================================
+    function resizeCanvases() {
+      if (revCanvas && revCanvas.parentElement) {
+        const rect = revCanvas.parentElement.getBoundingClientRect();
+        revCanvas.width = Math.max(240, Math.floor(rect.width));
+        revCanvas.height = Math.max(280, Math.floor(rect.height));
+        // Reset dynamic coords so they adapt to new size
+        particles.forEach(p => {
+          delete p._px; delete p._py;
+          delete p._gx; delete p._gy;
+        });
+      }
+
+      if (irrCanvas && irrCanvas.parentElement) {
+        const rect = irrCanvas.parentElement.getBoundingClientRect();
+        irrCanvas.width = Math.max(240, Math.floor(rect.width));
+        irrCanvas.height = Math.max(260, Math.floor(rect.height));
+      }
+    }
+
+    function animationLoop() {
+      if (currentMode === 'reversible') {
+        drawReversibleCanvas();
+      } else if (currentMode === 'irreversible') {
+        drawIrreversibleCanvas();
+      }
+      requestAnimationFrame(animationLoop);
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      revCanvas = document.getElementById('reversible-canvas');
+      revCtx = revCanvas ? revCanvas.getContext('2d') : null;
+
+      irrCanvas = document.getElementById('irreversible-canvas');
+      irrCtx = irrCanvas ? irrCanvas.getContext('2d') : null;
+
+      initParticles();
+      updateTemperatureUI();
+      selectIrreversibleExp('wood');
+      renderQuiz();
+      resizeCanvases();
+      requestAnimationFrame(animationLoop);
+    });
+  </script>
+</body>
+</html>
