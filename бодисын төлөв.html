@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Бодисын төлөвийн өөрчлөлт — Цахим лаборатори</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Загварын үндсэн тохиргоо ба хөдөлгөөнт эффектүүд */
+    :root {
+      color-scheme: light;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Температурын гулсуурын тусгай загвар */
+    input[type="range"].temp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #2563eb 0%, #06b6d4 35%, #f59e0b 68%, #ef4444 100%);
+      outline: none;
+      cursor: pointer;
+      box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.16);
+    }
+
+    input[type="range"].temp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.25);
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="range"].temp-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.32);
+    }
+
+    input[type="range"].temp-slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(0.98);
+    }
+
+    input[type="range"].temp-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.25);
+      cursor: grab;
+      transition: transform 0.15s ease;
+    }
+
+    /* Төлөв шилжих үеийн зөөлөн лугшилт */
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .badge-active {
+      animation: pulseSoft 1.8s ease-in-out infinite;
+    }
+
+    /* Кэввас хүрээний гүн ба хэмжээ */
+    .lab-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .lab-canvas-wrap {
+        height: 440px;
+      }
+    }
+
+    canvas#particleCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-200 selection:text-slate-900">
+  <!-- Дээд толгойн хэсэг -->
+  <header class="bg-white/90 backdrop-blur border-b border-slate-200/90 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Лабораторийн колбо ба бөөмийн SVG тэмдэг -->
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-600 via-cyan-500 to-indigo-600 flex items-center justify-center text-white shadow-md shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="16" r="2.2" fill="currentColor" stroke="none"></circle>
+            <circle cx="16" cy="16" r="2.2" fill="currentColor" stroke="none"></circle>
+            <circle cx="12" cy="8.5" r="2.2" fill="currentColor" stroke="none"></circle>
+            <path d="M8 16L12 8.5L16 16"></path>
+            <rect x="3" y="3" width="18" height="18" rx="4" opacity="0.35"></rect>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+            Бодисын төлөвийн өөрчлөлтийн цахим симуляци
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Бөөмийн хөдөлгөөн, кинетик энерги ба фазын шилжилтийн интерактив лаборатори
+          </p>
+        </div>
+      </div>
+
+      <!-- Одоогийн төлөвийн гол тэмдэг -->
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Одоогийн төлөв:</span>
+        <span id="headerStateBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-bold bg-sky-100 text-sky-800 border border-sky-200 transition-colors duration-300">
+          <span id="headerStateDot" class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+          <span id="headerStateText">Шингэн төлөв</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Үндсэн ажлын талбар -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Бодис сонгох ба фазын шилжилтийн заагч самбар -->
+    <section aria-label="Бодис болон шилжилтийн төлөвүүд" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Бодисын төрөл сонгох -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <span class="text-sm font-bold text-slate-700 shrink-0">Бодисын сонголт:</span>
+          <div class="inline-flex flex-wrap gap-2" role="group" aria-label="Бодисын сонголт">
+            <button
+              type="button"
+              data-substance="water"
+              class="substance-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer bg-sky-600 text-white border-sky-600 shadow-sm"
+            >
+              Ус (H₂O) · 0°C / 100°C
+            </button>
+            <button
+              type="button"
+              data-substance="generic"
+              class="substance-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+            >
+              Ерөнхий бодис · -10°C / 60°C
+            </button>
+            <button
+              type="button"
+              data-substance="sublimation"
+              class="substance-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+            >
+              Сублимацлах бодис (Хуурай мөс) · -78°C
+            </button>
+          </div>
+        </div>
+
+        <!-- Фазын шилжилтийн заагчууд -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2" aria-label="Фазын шилжилтийн тэмдэглэгээ">
+          <span id="badge-melting" class="transition-badge px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 transition-all duration-200">
+            Хайлах
+          </span>
+          <span id="badge-freezing" class="transition-badge px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 transition-all duration-200">
+            Хөлдөх
+          </span>
+          <span id="badge-vaporization" class="transition-badge px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 transition-all duration-200">
+            Уурших
+          </span>
+          <span id="badge-condensation" class="transition-badge px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 transition-all duration-200">
+            Шингэрэх
+          </span>
+          <span id="badge-sublimation" class="transition-badge px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 transition-all duration-200">
+            Сублимацлах
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Гол хоёр баганат хэсэг: Зүүнд Бөөмийн Кэввас ба Удирдлага, Баруунд Төлөвийн Тайлбар ба Температур-Хугацааны График -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <!-- Зүүн тал (7 багана): Бөөмийн хөдөлгөөний дэлгэц ба удирдлагын самбар -->
+      <div class="xl:col-span-7 space-y-5">
+        <section aria-label="Бөөмийн хөдөлгөөний дэлгэц" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Бөөмийн бүтэц ба хөдөлгөөний загвар</h2>
+              <p id="substanceSubtitle" class="text-xs sm:text-sm text-slate-500">
+                Хайлах/Хөлдөх цэг: <strong class="text-slate-700">0°C</strong> · Уурших/Шингэрэх цэг: <strong class="text-slate-700">100°C</strong>
+              </p>
+            </div>
+            <div class="flex items-center gap-3 text-xs font-medium text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-cyan-500 inline-block"></span>
+                Бөөм / Молекул
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-4 h-0.5 bg-slate-400 inline-block"></span>
+                Татах хүч
+              </span>
+            </div>
+          </div>
+
+          <!-- Бөөмийн хөдөлгөөний кэввас -->
+          <div class="lab-canvas-wrap border border-slate-200 shadow-inner">
+            <canvas id="particleCanvas"></canvas>
+
+            <!-- Кэввас доторх температур ба кинетик энергийн бодит заагч -->
+            <div class="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
+              <div class="bg-white/90 backdrop-blur-sm px-3 py-2 rounded-xl border border-slate-200/80 shadow-sm">
+                <div class="text-[11px] font-semibold text-slate-500">ТЕМПЕРАТУР</div>
+                <div id="canvasTempDisplay" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">+25.0°C</div>
+              </div>
+
+              <div class="bg-white/90 backdrop-blur-sm px-3 py-2 rounded-xl border border-slate-200/80 shadow-sm text-right">
+                <div class="text-[11px] font-semibold text-slate-500">КИНЕТИК ЭНЕРГИ</div>
+                <div id="kineticPercentDisplay" class="text-sm sm:text-base font-bold text-sky-700 tabular-nums">38%</div>
+                <div class="w-24 sm:w-28 h-2 bg-slate-200 rounded-full overflow-hidden mt-1">
+                  <div id="kineticBarFill" class="h-full bg-gradient-to-r from-sky-500 to-amber-500 transition-all duration-150" style="width: 38%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Фазын шилжилтийн идэвхтэй мэдэгдлийн тууз -->
+            <div id="activeTransitionBanner" class="pointer-events-none absolute bottom-3 left-3 right-3 flex justify-center">
+              <div id="transitionPill" class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-md bg-slate-900/85 text-white backdrop-blur-sm transition-all duration-300">
+                Тогтвортой шингэн төлөв
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Температур ба төлөвийн удирдлагын хэсэг -->
+        <section aria-label="Температур ба төлөв удирдах самбар" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-5">
+          <!-- Температурын гулсуур -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="tempSlider" class="text-sm sm:text-base font-bold text-slate-800">
+                Температурын тохируулга (°C)
+              </label>
+              <span id="sliderReadout" class="text-sm font-extrabold px-3 py-1 rounded-lg bg-slate-100 text-slate-900 tabular-nums">
+                +25.0°C
+              </span>
+            </div>
+
+            <input
+              id="tempSlider"
+              type="range"
+              min="-90"
+              max="150"
+              step="0.5"
+              value="25"
+              class="temp-slider"
+              aria-label="Температур сонгох гулсуур"
+            />
+
+            <!-- Хуваарийн шошго -->
+            <div class="flex justify-between text-[11px] sm:text-xs font-medium text-slate-500 tabular-nums px-0.5">
+              <span>-90°C</span>
+              <span id="marker1">-50°C</span>
+              <span id="marker2">0°C</span>
+              <span id="marker3">50°C</span>
+              <span id="marker4">100°C</span>
+              <span>+150°C</span>
+            </div>
+          </div>
+
+          <!-- Халаах / Хөргөх товчнууд ба Төлөвийн шууд товчнууд -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <!-- Халаах / Хөргөх -->
+            <div class="space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Хурдан өөрчлөлт</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button
+                  id="coolBtn"
+                  type="button"
+                  class="px-3 py-2.5 rounded-xl font-bold text-sm bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <span>❄️</span>
+                  <span>Хөргөх</span>
+                </button>
+                <button
+                  id="heatBtn"
+                  type="button"
+                  class="px-3 py-2.5 rounded-xl font-bold text-sm bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <span>🔥</span>
+                  <span>Халаах</span>
+                </button>
+                <button
+                  id="resetBtn"
+                  type="button"
+                  class="px-3 py-2.5 rounded-xl font-bold text-sm bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-1"
+                  title="Анхны төлөвт оруулах"
+                >
+                  <span>↺</span>
+                  <span>Сэргээх</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Төлөвийн шууд сонголт -->
+            <div class="space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Төлөвт шууд шилжих</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button
+                  id="presetSolidBtn"
+                  type="button"
+                  class="px-3 py-2.5 rounded-xl font-bold text-sm bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  Хатуу
+                </button>
+                <button
+                  id="presetLiquidBtn"
+                  type="button"
+                  class="px-3 py-2.5 rounded-xl font-bold text-sm bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-100 active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  Шингэн
+                </button>
+                <button
+                  id="presetGasBtn"
+                  type="button"
+                  class="px-3 py-2.5 rounded-xl font-bold text-sm bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  Хий
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Баруун тал (5 багана): Төлөвийн шинжлэх ухааны тайлбар ба Температур–Хугацааны график -->
+      <div class="xl:col-span-5 space-y-5">
+        <!-- Төлөвийн дэлгэрэнгүй тайлбар самбар -->
+        <section aria-label="Төлөвийн тайлбар ба шинж чанар" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-600">Хичээлийн ажиглалт</span>
+              <h2 id="infoStateTitle" class="text-lg font-extrabold text-slate-900 mt-0.5">Шингэн төлөв (Liquid)</h2>
+            </div>
+            <span id="infoStateTag" class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-100 text-cyan-800">
+              Дунд зэргийн энерги
+            </span>
+          </div>
+
+          <p id="infoStateSummary" class="text-sm leading-relaxed text-slate-700">
+            Шингэн төлөвт бөөмс хоорондын татах хүч хатуу төлөвийнхөөс сулавтар тул бөөмс бие биеэ дэрлэн гулсаж, чөлөөтэй шилжинэ. Эзлэхүүн нь тогтмол боловч хэлбэр нь савны хэлбэрийг дагана.
+          </p>
+
+          <!-- Бөөмийн гурван үндсэн үзүүлэлт -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="text-xs font-bold text-slate-500">БӨӨМИЙН ХӨДӨЛГӨӨН</div>
+              <div id="infoMotion" class="text-sm font-semibold text-slate-800 mt-0.5">
+                Бөөмс ойр орчмын байрлалаа сольж, хоорондоо шүргэлцэн урсана.
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="text-xs font-bold text-slate-500">БӨӨМ ХООРОНДЫН ЗАЙ ба ТАТАХ ХҮЧ</div>
+              <div id="infoForces" class="text-sm font-semibold text-slate-800 mt-0.5">
+                Зай бага зэрэг нэмэгдсэн, татах хүч дунд зэрэг (хэлбэрээ хадгалахгүй, эзлэхүүнээ хадгална).
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="text-xs font-bold text-slate-500">ФАЗЫН ШИЛЖИЛТИЙН ТАЙЛБАР</div>
+              <div id="infoTransitionNote" class="text-sm font-semibold text-slate-800 mt-0.5">
+                Хөлдөх цэгээс дээш, буцлах цэгээс доош температурт оршино.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Температур–Хугацааны бодит цагийн график -->
+        <section aria-label="Температур–Хугацааны график" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Температур — Хугацааны график</h2>
+              <p class="text-xs text-slate-500">Температурын өөрчлөлт ба фазын шилжилтийн босго шугамууд</p>
+            </div>
+            <button
+              id="clearGraphBtn"
+              type="button"
+              class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+            >
+              График цэвэрлэх
+            </button>
+          </div>
+
+          <div class="w-full h-48 sm:h-52 rounded-xl bg-slate-50 border border-slate-200 overflow-hidden relative">
+            <canvas id="tempChartCanvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500 pt-0.5">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-0.5 bg-sky-600 inline-block"></span>
+              Температурын муруй
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-0.5 border-t border-dashed border-amber-500 inline-block"></span>
+              Шилжилтийн цэгүүд
+            </span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Бодисын төлөвийн өөрчлөлтийн цахим симуляци (Монгол кирилл)
+     * ----------------------------------------------------------------
+     * Энэ скрипт нь:
+     * 1. Сонгосон бодисын (Ус, Ерөнхий бодис, Сублимацлах бодис) хайлах/хөлдөх ба
+     *    уурших/шингэрэх эсвэл сублимацлах температурын босгуудыг тооцоолно.
+     * 2. Температур болон кинетик энергиэс хамааран бөөмсийн хөдөлгөөн, чичиргээ,
+     *    хоорондын татах хүч, тархалтыг HTML5 Canvas дээр бодит хугацаанд зурна.
+     * 3. Хайлах, Хөлдөх, Уурших, Шингэрэх, Сублимацлах төлөвийн өөрчлөлтүүдийг
+     *    таньж заагч тэмдэг болон тайлбар самбарт харуулна.
+     * 4. Температур-хугацааны бодит цагийн графикийг зурж шинэчилнэ.
+     */
+
+    // Бодисуудын тохиргоо
+    const SUBSTANCES = {
+      water: {
+        id: 'water',
+        name: 'Ус (H₂O)',
+        meltTemp: 0,
+        boilTemp: 100,
+        sublimateOnly: false,
+        subtitle: 'Хайлах/Хөлдөх цэг: <strong>0°C</strong> · Уурших/Шингэрэх цэг: <strong>100°C</strong>',
+        markers: ['-50°C', '0°C', '50°C', '100°C']
+      },
+      generic: {
+        id: 'generic',
+        name: 'Ерөнхий бодис',
+        meltTemp: -10,
+        boilTemp: 60,
+        sublimateOnly: false,
+        subtitle: 'Хайлах/Хөлдөх цэг: <strong>-10°C</strong> · Уурших/Шингэрэх цэг: <strong>60°C</strong>',
+        markers: ['-45°C', '-10°C', '60°C', '105°C']
+      },
+      sublimation: {
+        id: 'sublimation',
+        name: 'Сублимацлах бодис (Хуурай мөс)',
+        meltTemp: null,
+        boilTemp: null,
+        sublimateTemp: -78,
+        sublimateOnly: true,
+        subtitle: 'Сублимацлах цэг: <strong>-78°C</strong> (Шингэн төлөвт оролгүй шууд хий болно)',
+        markers: ['-78°C', '-20°C', '40°C', '95°C']
+      }
+    };
+
+    // Симуляцийн төлөвийн объект
+    const state = {
+      substanceKey: 'water',
+      temperature: 25.0,
+      targetTemp: 25.0,
+      holdDirection: 0, // -1: хөргөх, +1: халаах, 0: зогсоох
+      lastPhase: 'liquid',
+      activeTransition: null, // 'melting' | 'freezing' | 'vaporization' | 'condensation' | 'sublimation' | null
+      transitionTimer: 0,
+      history: [],
+      sampleAccum: 0,
+      simTime: 0
+    };
+
+    // DOM элементүүдийг авах
+    const els = {
+      tempSlider: document.getElementById('tempSlider'),
+      sliderReadout: document.getElementById('sliderReadout'),
+      canvasTempDisplay: document.getElementById('canvasTempDisplay'),
+      kineticPercentDisplay: document.getElementById('kineticPercentDisplay'),
+      kineticBarFill: document.getElementById('kineticBarFill'),
+      headerStateBadge: document.getElementById('headerStateBadge'),
+      headerStateDot: document.getElementById('headerStateDot'),
+      headerStateText: document.getElementById('headerStateText'),
+      substanceSubtitle: document.getElementById('substanceSubtitle'),
+      transitionPill: document.getElementById('transitionPill'),
+      infoStateTitle: document.getElementById('infoStateTitle'),
+      infoStateTag: document.getElementById('infoStateTag'),
+      infoStateSummary: document.getElementById('infoStateSummary'),
+      infoMotion: document.getElementById('infoMotion'),
+      infoForces: document.getElementById('infoForces'),
+      infoTransitionNote: document.getElementById('infoTransitionNote'),
+      coolBtn: document.getElementById('coolBtn'),
+      heatBtn: document.getElementById('heatBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      presetSolidBtn: document.getElementById('presetSolidBtn'),
+      presetLiquidBtn: document.getElementById('presetLiquidBtn'),
+      presetGasBtn: document.getElementById('presetGasBtn'),
+      clearGraphBtn: document.getElementById('clearGraphBtn'),
+      markers: [
+        document.getElementById('marker1'),
+        document.getElementById('marker2'),
+        document.getElementById('marker3'),
+        document.getElementById('marker4')
+      ],
+      badges: {
+        melting: document.getElementById('badge-melting'),
+        freezing: document.getElementById('badge-freezing'),
+        vaporization: document.getElementById('badge-vaporization'),
+        condensation: document.getElementById('badge-condensation'),
+        sublimation: document.getElementById('badge-sublimation')
+      }
+    };
+
+    const particleCanvas = document.getElementById('particleCanvas');
+    const pCtx = particleCanvas.getContext('2d');
+    const chartCanvas = document.getElementById('tempChartCanvas');
+    const cCtx = chartCanvas.getContext('2d');
+
+    // Бөөмсийн массив
+    const PARTICLE_COUNT = 64;
+    const particles = [];
+
+    /**
+     * Тэмдэглэгдсэн температурыг эерэг/сөрөг тэмдэгтэй форматлах
+     */
+    function formatTemp(t) {
+      const rounded = Number(t).toFixed(1);
+      if (parseFloat(rounded) > 0) return `+${rounded}°C`;
+      return `${rounded}°C`;
+    }
+
+    /**
+     * Одоогийн бодис ба температураас хамаарч төлөв ('solid' | 'liquid' | 'gas') болон
+     * шилжилтийн төлөвийг тодорхойлох
+     */
+    function evaluateMatterState(temp, subKey) {
+      const sub = SUBSTANCES[subKey];
+
+      if (sub.sublimateOnly) {
+        // Сублимацлах бодисын хувьд шилжилтийн цэгийн орчимд сублимацлах идэвхтэй
+        const subTemp = sub.sublimateTemp;
+        let phase = 'solid';
+        if (temp > subTemp + 2.5) {
+          phase = 'gas';
+        } else if (temp >= subTemp - 2.5) {
+          phase = 'solid';
+        }
+
+        let transition = null;
+        if (Math.abs(temp - subTemp) <= 4.0) {
+          transition = 'sublimation';
+        }
+
+        return { phase, transition };
+      }
+
+      const melt = sub.meltTemp;
+      const boil = sub.boilTemp;
+
+      let phase = 'liquid';
+      if (temp < melt) {
+        phase = 'solid';
+      } else if (temp >= melt && temp < boil) {
+        phase = 'liquid';
+      } else {
+        phase = 'gas';
+      }
+
+      // Шилжилтийн цэгүүдийн ойролцоо фазын өөрчлөлтийг харуулах
+      let transition = null;
+      if (Math.abs(temp - melt) <= 3.0) {
+        transition = state.holdDirection < 0 ? 'freezing' : 'melting';
+      } else if (Math.abs(temp - boil) <= 3.5) {
+        transition = state.holdDirection < 0 ? 'condensation' : 'vaporization';
+      }
+
+      return { phase, transition };
+    }
+
+    /**
+     * Кинетик энергийн хувь (0% - 100%) тооцоолох
+     */
+    function getKineticPercent(temp) {
+      const minT = -90;
+      const maxT = 150;
+      const pct = ((temp - minT) / (maxT - minT)) * 100;
+      return Math.max(2, Math.min(100, Math.round(pct)));
+    }
+
+    /**
+     * Бөөмсийг үүсгэх ба талбайн хэмжээнд тохируулан торлог байрлал өгөх
+     */
+    function initParticles(width, height) {
+      particles.length = 0;
+      const cols = 8;
+      const rows = Math.ceil(PARTICLE_COUNT / cols);
+      const boxW = Math.min(width * 0.66, 360);
+      const boxH = Math.min(height * 0.44, 180);
+      const startX = (width - boxW) / 2;
+      const bottomY = height - 34;
+      const startY = bottomY - boxH;
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const homeX = startX + ((col + 0.5) / cols) * boxW;
+        const homeY = startY + ((row + 0.5) / rows) * boxH;
+
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.6 + Math.random() * 1.4;
+
+        particles.push({
+          id: i,
+          homeX,
+          homeY,
+          x: homeX + (Math.random() - 0.5) * 20,
+          y: homeY + (Math.random() - 0.5) * 20,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          radius: 7.5
+        });
+      }
+    }
+
+    /**
+     * Кэввасуудын хэмжээг эх контейнертэй уялдуулан зөв тохируулах (HiDPI дэмжлэгтэй)
+     */
+    function resizeCanvases() {
+      try {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const pRect = particleCanvas.parentElement.getBoundingClientRect();
+        const pW = Math.max(280, Math.floor(pRect.width));
+        const pH = Math.max(240, Math.floor(pRect.height));
+        particleCanvas.width = pW * dpr;
+        particleCanvas.height = pH * dpr;
+        pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (particles.length === 0) {
+          initParticles(pW, pH);
+        } else {
+          // Тэнхлэгийн байрлалуудыг шинэ хэмжээнд дахин тооцоолох
+          const cols = 8;
+          const rows = Math.ceil(PARTICLE_COUNT / cols);
+          const boxW = Math.min(pW * 0.66, 360);
+          const boxH = Math.min(pH * 0.44, 180);
+          const startX = (pW - boxW) / 2;
+          const bottomY = pH - 34;
+          const startY = bottomY - boxH;
+
+          particles.forEach((pt, idx) => {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            pt.homeX = startX + ((col + 0.5) / cols) * boxW;
+            pt.homeY = startY + ((row + 0.5) / rows) * boxH;
+            pt.x = Math.min(Math.max(pt.x, 18), pW - 18);
+            pt.y = Math.min(Math.max(pt.y, 68), pH - 18);
+          });
+        }
+
+        const cRect = chartCanvas.parentElement.getBoundingClientRect();
+        const cW = Math.max(240, Math.floor(cRect.width));
+        const cH = Math.max(150, Math.floor(cRect.height));
+        chartCanvas.width = cW * dpr;
+        chartCanvas.height = cH * dpr;
+        cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      } catch (err) {
+        console.error('Кэввасын хэмжээг тохируулахад алдаа гарлаа:', err);
+      }
+    }
+
+    /**
+     * Төлөвийн тайлбар, тэмдэглэгээ ба UI элементийг шинэчлэх
+     */
+    function updateUI(phase, transition) {
+      const t = state.temperature;
+      const kinPct = getKineticPercent(t);
+
+      els.tempSlider.value = t.toFixed(1);
+      els.sliderReadout.textContent = formatTemp(t);
+      els.canvasTempDisplay.textContent = formatTemp(t);
+      els.kineticPercentDisplay.textContent = `${kinPct}%`;
+      els.kineticBarFill.style.width = `${kinPct}%`;
+
+      // Төлөвийн нэр ба өнгийн загвар
+      let stateLabel = 'Шингэн төлөв';
+      let stateEngTitle = 'Шингэн төлөв (Liquid)';
+      let stateTag = 'Дунд зэргийн энерги';
+      let badgeClasses = 'bg-cyan-100 text-cyan-800 border-cyan-200';
+      let dotClass = 'bg-cyan-600';
+      let tagClasses = 'bg-cyan-100 text-cyan-800';
+      let summary = 'Шингэн төлөвт бөөмс хоорондын татах хүч хатуу төлөвийнхөөс сулавтар тул бөөмс бие биеэ дэрлэн гулсаж, чөлөөтэй шилжинэ. Эзлэхүүн нь тогтмол боловч хэлбэр нь савны хэлбэрийг дагана.';
+      let motionText = 'Бөөмс ойр орчмын байрлалаа сольж, хоорондоо шүргэлцэн урсана.';
+      let forcesText = 'Зай бага зэрэг нэмэгдсэн, татах хүч дунд зэрэг (эзлэхүүн тогтмол, хэлбэр хувьсамтгай).';
+      let noteText = 'Хөлдөх/хайлах цэгээс дээш, буцлах/шингэрэх цэгээс доош температурт шингэн төлөв хадгалагдана.';
+
+      if (phase === 'solid') {
+        stateLabel = 'Хатуу төлөв';
+        stateEngTitle = 'Хатуу төлөв (Solid)';
+        stateTag = 'Бага кинетик энерги';
+        badgeClasses = 'bg-indigo-100 text-indigo-800 border-indigo-200';
+        dotClass = 'bg-indigo-600';
+        tagClasses = 'bg-indigo-100 text-indigo-800';
+        summary = 'Хатуу төлөвт бөөмс хоорондоо хүчтэй таталцаж, тогтсон цэгүүдийн орчимд эмх цэгцтэй чичиргээн хөдөлгөөн хийнэ. Иймд хатуу бие тогтмол хэлбэр болон тогтмол эзлэхүүнтэй байна.';
+        motionText = 'Бөөмс өөрийн тэнцвэрийн цэг орчимд нааш цааш чичирнэ (байрлал солихгүй).';
+        forcesText = 'Бөөмс маш нягт байрлаж, бөөм хоорондын татах хүч хамгийн хүчтэй байна.';
+        noteText = 'Температурыг нэмэгдүүлбэл чичиргээ ихсэж хайлах цэгт хүрэхэд шингэн төлөвт шилжинэ.';
+      } else if (phase === 'gas') {
+        stateLabel = 'Хий төлөв';
+        stateEngTitle = 'Хий төлөв (Gas)';
+        stateTag = 'Өндөр кинетик энерги';
+        badgeClasses = 'bg-amber-100 text-amber-800 border-amber-200';
+        dotClass = 'bg-amber-600';
+        tagClasses = 'bg-amber-100 text-amber-800';
+        summary = 'Хий төлөвт бөөмсийн кинетик энерги маш өндөр тул татах хүчийг даван савны бүх орон зайд өндөр хурдтайгаар чөлөөтэй нисэлдэж, мөргөлдөнө. Хий нь тогтмол хэлбэр ба эзлэхүүнгүй.';
+        motionText = 'Бөөмс бүх чиглэлд өндөр хурдтай шулуун хөдөлж, хоорондоо болон ханатай мөргөлдөнө.';
+        forcesText = 'Бөөм хоорондын зай маш хол, татах хүч хамгийн сул буюу бараг үйлчлэхгүй.';
+        noteText = 'Температурыг бууруулж хөргөвөл бөөмсийн хурд саарч шингэрэх цэгт шингэн болно.';
+      }
+
+      els.headerStateBadge.className = `inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-bold border transition-colors duration-300 ${badgeClasses}`;
+      els.headerStateDot.className = `w-2.5 h-2.5 rounded-full ${dotClass}`;
+      els.headerStateText.textContent = stateLabel;
+
+      els.infoStateTitle.textContent = stateEngTitle;
+      els.infoStateTag.className = `px-3 py-1 rounded-full text-xs font-bold ${tagClasses}`;
+      els.infoStateTag.textContent = stateTag;
+      els.infoStateSummary.textContent = summary;
+      els.infoMotion.textContent = motionText;
+      els.infoForces.textContent = forcesText;
+      els.infoTransitionNote.textContent = noteText;
+
+      // Фазын шилжилтийн заагч тэмдэгүүдийг шинэчлэх
+      const badgeStyles = {
+        melting: {
+          label: 'Хайлах',
+          activeClass: 'bg-orange-500 text-white border-orange-600 shadow-sm badge-active',
+          pillText: '🔥 Хайлах процесс: Хатуу → Шингэн'
+        },
+        freezing: {
+          label: 'Хөлдөх',
+          activeClass: 'bg-blue-600 text-white border-blue-700 shadow-sm badge-active',
+          pillText: '❄️ Хөлдөх процесс: Шингэн → Хатуу'
+        },
+        vaporization: {
+          label: 'Уурших',
+          activeClass: 'bg-rose-500 text-white border-rose-600 shadow-sm badge-active',
+          pillText: '💨 Уурших процесс: Шингэн → Хий'
+        },
+        condensation: {
+          label: 'Шингэрэх',
+          activeClass: 'bg-teal-600 text-white border-teal-700 shadow-sm badge-active',
+          pillText: '💧 Шингэрэх процесс: Хий → Шингэн'
+        },
+        sublimation: {
+          label: 'Сублимацлах',
+          activeClass: 'bg-purple-600 text-white border-purple-700 shadow-sm badge-active',
+          pillText: '✨ Сублимацлах процесс: Хатуу → Хий'
+        }
+      };
+
+      Object.keys(els.badges).forEach((key) => {
+        const el = els.badges[key];
+        const info = badgeStyles[key];
+        if (transition === key) {
+          el.className = `transition-badge px-2.5 py-1 rounded-full text-xs font-bold border transition-all duration-200 ${info.activeClass}`;
+        } else {
+          el.className = 'transition-badge px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 transition-all duration-200';
+        }
+      });
+
+      if (transition && badgeStyles[transition]) {
+        els.transitionPill.textContent = badgeStyles[transition].pillText;
+        els.transitionPill.className = 'px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-md bg-slate-900 text-white border border-white/20 transition-all duration-300';
+      } else {
+        els.transitionPill.textContent = `Тогтвортой ${stateLabel.toLowerCase()}`;
+        els.transitionPill.className = 'px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold shadow-sm bg-white/90 text-slate-800 border border-slate-200/90 backdrop-blur-sm transition-all duration-300';
+      }
+    }
+
+    /**
+     * Бөөмсийн физик хөдөлгөөнийг шинэчлэх ба кэввас дээр зурах
+     */
+    function updateAndDrawParticles(dt, phase, transition) {
+      const w = particleCanvas.width / (Math.min(window.devicePixelRatio || 1, 2));
+      const h = particleCanvas.height / (Math.min(window.devicePixelRatio || 1, 2));
+
+      // Дэвсгэрийн өнгийг төлөвөөс хамааран зөөлөн өөрчлөх
+      const bgGrad = pCtx.createLinearGradient(0, 0, 0, h);
+      if (phase === 'solid') {
+        bgGrad.addColorStop(0, '#eef2ff');
+        bgGrad.addColorStop(1, '#e0e7ff');
+      } else if (phase === 'liquid') {
+        bgGrad.addColorStop(0, '#f0f9ff');
+        bgGrad.addColorStop(1, '#bae6fd');
+      } else {
+        bgGrad.addColorStop(0, '#fffbeb');
+        bgGrad.addColorStop(1, '#fef3c7');
+      }
+      pCtx.fillStyle = bgGrad;
+      pCtx.fillRect(0, 0, w, h);
+
+      // Савны доод хязгаарын шугам (шингэн ба хатуу төлөвийн баримжаа)
+      const floorY = h - 22;
+      const ceilY = 66;
+      const leftX = 18;
+      const rightX = w - 18;
+
+      // Савны хүрээний зөөлөн зураас
+      pCtx.strokeStyle = 'rgba(15, 23, 42, 0.10)';
+      pCtx.lineWidth = 2;
+      pCtx.beginPath();
+      pCtx.moveTo(leftX, ceilY);
+      pCtx.lineTo(leftX, floorY);
+      pCtx.lineTo(rightX, floorY);
+      pCtx.lineTo(rightX, ceilY);
+      pCtx.stroke();
+
+      // Шингэн төлөв үед шингэний түвшний зөөлөн дэвсгэр зураас
+      if (phase === 'liquid') {
+        const liquidTop = h - Math.min(h * 0.46, 195);
+        pCtx.fillStyle = 'rgba(14, 165, 233, 0.12)';
+        pCtx.fillRect(leftX + 1, liquidTop, rightX - leftX - 2, floorY - liquidTop);
+
+        pCtx.setLineDash([5, 5]);
+        pCtx.strokeStyle = 'rgba(2, 132, 199, 0.35)';
+        pCtx.lineWidth = 1.2;
+        pCtx.beginPath();
+        pCtx.moveTo(leftX + 2, liquidTop);
+        pCtx.lineTo(rightX - 2, liquidTop);
+        pCtx.stroke();
+        pCtx.setLineDash([]);
+      }
+
+      const kinFactor = Math.max(0.15, (state.temperature + 90) / 240);
+
+      // Бөөмсийн физик шинэчлэлт
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+
+        if (phase === 'solid') {
+          // Хатуу төлөв: тэнцвэрийн цэг рүү хүчтэй татагдаж, чичирнэ
+          const jitterAmp = (1.2 + kinFactor * 4.8) * (transition === 'melting' || transition === 'sublimation' ? 1.8 : 1.0);
+          const targetX = pt.homeX + Math.sin(state.simTime * 18 + pt.id * 1.7) * jitterAmp;
+          const targetY = pt.homeY + Math.cos(state.simTime * 20 + pt.id * 2.3) * jitterAmp;
+
+          pt.x += (targetX - pt.x) * Math.min(1, dt * 14);
+          pt.y += (targetY - pt.y) * Math.min(1, dt * 14);
+        } else if (phase === 'liquid') {
+          // Шингэн төлөв: доод хэсэгт урсах хөдөлгөөн, татах хүч дунд зэрэг
+          const liquidTop = h - Math.min(h * 0.46, 195);
+          const speedScale = (0.7 + kinFactor * 1.6) * (transition === 'vaporization' ? 1.45 : 1.0);
+
+          pt.vx += (Math.random() - 0.5) * 3.2 * speedScale * dt;
+          pt.vy += (Math.random() - 0.5) * 3.2 * speedScale * dt;
+
+          // Түвшингийн дотор байлгах зөөлөн хүч
+          if (pt.y < liquidTop + pt.radius) {
+            pt.vy += 28 * dt;
+          }
+          if (pt.y > floorY - pt.radius) {
+            pt.y = floorY - pt.radius;
+            pt.vy *= -0.5;
+          }
+          if (pt.x < leftX + pt.radius) {
+            pt.x = leftX + pt.radius;
+            pt.vx = Math.abs(pt.vx) * 0.7;
+          }
+          if (pt.x > rightX - pt.radius) {
+            pt.x = rightX - pt.radius;
+            pt.vx = -Math.abs(pt.vx) * 0.7;
+          }
+
+          // Хурдыг хязгаарлах
+          const maxSpd = 65 * speedScale;
+          const curSpd = Math.hypot(pt.vx, pt.vy);
+          if (curSpd > maxSpd) {
+            pt.vx = (pt.vx / curSpd) * maxSpd;
+            pt.vy = (pt.vy / curSpd) * maxSpd;
+          }
+
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+        } else {
+          // Хий төлөв: бүх сав дотор өндөр хурдтай чөлөөтэй хөдөлнө
+          const gasSpeed = 95 + kinFactor * 175;
+          const curSpd = Math.hypot(pt.vx, pt.vy) || 1;
+          pt.vx = (pt.vx / curSpd) * gasSpeed;
+          pt.vy = (pt.vy / curSpd) * gasSpeed;
+
+          // Бага зэргийн санамсаргүй хазайлт
+          const angle = Math.atan2(pt.vy, pt.vx) + (Math.random() - 0.5) * 0.25 * dt * 10;
+          pt.vx = Math.cos(angle) * gasSpeed;
+          pt.vy = Math.sin(angle) * gasSpeed;
+
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+
+          if (pt.x < leftX + pt.radius) {
+            pt.x = leftX + pt.radius;
+            pt.vx = Math.abs(pt.vx);
+          } else if (pt.x > rightX - pt.radius) {
+            pt.x = rightX - pt.radius;
+            pt.vx = -Math.abs(pt.vx);
+          }
+
+          if (pt.y < ceilY + pt.radius) {
+            pt.y = ceilY + pt.radius;
+            pt.vy = Math.abs(pt.vy);
+          } else if (pt.y > floorY - pt.radius) {
+            pt.y = floorY - pt.radius;
+            pt.vy = -Math.abs(pt.vy);
+          }
+        }
+      }
+
+      // Бөөм хоорондын татах хүчний холбоос зурах (хатуу ба шингэн төлөв дээр тод)
+      if (phase !== 'gas') {
+        const maxDist = phase === 'solid' ? 56 : 44;
+        pCtx.lineWidth = phase === 'solid' ? 1.6 : 1.0;
+
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[j].x - particles[i].x;
+            const dy = particles[j].y - particles[i].y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < maxDist) {
+              const alpha = (1 - dist / maxDist) * (phase === 'solid' ? 0.35 : 0.18);
+              pCtx.strokeStyle = phase === 'solid'
+                ? `rgba(79, 70, 229, ${alpha.toFixed(3)})`
+                : `rgba(2, 132, 199, ${alpha.toFixed(3)})`;
+              pCtx.beginPath();
+              pCtx.moveTo(particles[i].x, particles[i].y);
+              pCtx.lineTo(particles[j].x, particles[j].y);
+              pCtx.stroke();
+            }
+          }
+        }
+      }
+
+      // Бөөм бүрийг зурах
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+        const grad = pCtx.createRadialGradient(
+          pt.x - pt.radius * 0.3,
+          pt.y - pt.radius * 0.3,
+          1,
+          pt.x,
+          pt.y,
+          pt.radius
+        );
+
+        if (phase === 'solid') {
+          grad.addColorStop(0, '#818cf8');
+          grad.addColorStop(1, '#3730a3');
+        } else if (phase === 'liquid') {
+          grad.addColorStop(0, '#38bdf8');
+          grad.addColorStop(1, '#0369a1');
+        } else {
+          grad.addColorStop(0, '#fbbf24');
+          grad.addColorStop(1, '#d97706');
+        }
+
+        pCtx.beginPath();
+        pCtx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+        pCtx.fillStyle = grad;
+        pCtx.fill();
+
+        pCtx.lineWidth = 1.5;
+        pCtx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        pCtx.stroke();
+      }
+    }
+
+    /**
+     * Температур–Хугацааны графикийг зурах
+     */
+    function drawTemperatureChart() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = chartCanvas.width / dpr;
+      const h = chartCanvas.height / dpr;
+
+      cCtx.clearRect(0, 0, w, h);
+
+      const padLeft = 42;
+      const padRight = 14;
+      const padTop = 14;
+      const padBottom = 24;
+      const plotW = Math.max(40, w - padLeft - padRight);
+      const plotH = Math.max(40, h - padTop - padBottom);
+
+      const minTemp = -90;
+      const maxTemp = 150;
+
+      const tempToY = (t) => {
+        const clamped = Math.max(minTemp, Math.min(maxTemp, t));
+        const ratio = (clamped - minTemp) / (maxTemp - minTemp);
+        return padTop + (1 - ratio) * plotH;
+      };
+
+      // Хэвтээ тэнхлэгийн зураас ба температурын тоо
+      cCtx.font = '10px Inter, sans-serif';
+      cCtx.textAlign = 'right';
+      cCtx.textBaseline = 'middle';
+
+      const ticks = [-80, 0, 80, 140];
+      ticks.forEach((tk) => {
+        const y = tempToY(tk);
+        cCtx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        cCtx.lineWidth = 1;
+        cCtx.beginPath();
+        cCtx.moveTo(padLeft, y);
+        cCtx.lineTo(w - padRight, y);
+        cCtx.stroke();
+
+        cCtx.fillStyle = '#64748b';
+        cCtx.fillText(`${tk}°`, padLeft - 6, y);
+      });
+
+      // Бодисын шилжилтийн босго шугамууд
+      const sub = SUBSTANCES[state.substanceKey];
+      const thresholds = [];
+      if (sub.sublimateOnly) {
+        thresholds.push({ val: sub.sublimateTemp, label: `${sub.sublimateTemp}°C` });
+      } else {
+        thresholds.push({ val: sub.meltTemp, label: `${sub.meltTemp}°C` });
+        thresholds.push({ val: sub.boilTemp, label: `${sub.boilTemp}°C` });
+      }
+
+      cCtx.save();
+      cCtx.setLineDash([4, 4]);
+      cCtx.lineWidth = 1.2;
+      thresholds.forEach((th) => {
+        const y = tempToY(th.val);
+        cCtx.strokeStyle = 'rgba(245, 158, 11, 0.75)';
+        cCtx.beginPath();
+        cCtx.moveTo(padLeft, y);
+        cCtx.lineTo(w - padRight, y);
+        cCtx.stroke();
+
+        cCtx.fillStyle = '#b45309';
+        cCtx.textAlign = 'left';
+        cCtx.fillText(th.label, padLeft + 5, y - 7);
+      });
+      cCtx.restore();
+
+      // Доод тэнхлэгийн шошго
+      cCtx.fillStyle = '#64748b';
+      cCtx.textAlign = 'center';
+      cCtx.textBaseline = 'top';
+      cCtx.fillText('Хугацаа (бодит ажиглалт)', padLeft + plotW / 2, h - 16);
+
+      // Температурын түүхийн муруй
+      if (state.history.length > 1) {
+        const n = state.history.length;
+        const maxPoints = 120;
+        const startIdx = Math.max(0, n - maxPoints);
+        const visible = state.history.slice(startIdx);
+
+        cCtx.strokeStyle = '#0284c7';
+        cCtx.lineWidth = 2.5;
+        cCtx.lineJoin = 'round';
+        cCtx.beginPath();
+
+        visible.forEach((pt, idx) => {
+          const x = padLeft + (idx / Math.max(1, visible.length - 1)) * plotW;
+          const y = tempToY(pt.temp);
+          if (idx === 0) cCtx.moveTo(x, y);
+          else cCtx.lineTo(x, y);
+        });
+        cCtx.stroke();
+
+        // Хамгийн сүүлийн цэг
+        const lastX = padLeft + plotW;
+        const lastY = tempToY(visible[visible.length - 1].temp);
+        cCtx.beginPath();
+        cCtx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+        cCtx.fillStyle = '#0284c7';
+        cCtx.fill();
+      }
+    }
+
+    /**
+     * Температурыг шинэ утгад тохируулах
+     */
+    function setTemperature(newTemp, recordSample = true) {
+      const clamped = Math.max(-90, Math.min(150, Number(newTemp)));
+      state.temperature = clamped;
+      if (recordSample) {
+        state.history.push({ time: state.simTime, temp: clamped });
+        if (state.history.length > 240) {
+          state.history.shift();
+        }
+      }
+      const { phase, transition } = evaluateMatterState(state.temperature, state.substanceKey);
+      updateUI(phase, transition);
+    }
+
+    /**
+     * Сонгогдсон бодисыг солих
+     */
+    function selectSubstance(key) {
+      if (!SUBSTANCES[key]) return;
+      state.substanceKey = key;
+      const sub = SUBSTANCES[key];
+
+      els.substanceSubtitle.innerHTML = sub.subtitle;
+      sub.markers.forEach((mText, idx) => {
+        if (els.markers[idx]) els.markers[idx].textContent = mText;
+      });
+
+      document.querySelectorAll('.substance-btn').forEach((btn) => {
+        const isSelected = btn.dataset.substance === key;
+        btn.className = isSelected
+          ? 'substance-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer bg-sky-600 text-white border-sky-600 shadow-sm'
+          : 'substance-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+      });
+
+      // Сублимацлах бодисыг сонгоход тохиромжтой температурт автоматаар ойртуулах
+      if (sub.sublimateOnly && state.temperature > -40) {
+        setTemperature(-78);
+      } else {
+        const { phase, transition } = evaluateMatterState(state.temperature, state.substanceKey);
+        updateUI(phase, transition);
+      }
+      drawTemperatureChart();
+    }
+
+    // Үйлдлийн холбоосууд
+    els.tempSlider.addEventListener('input', (e) => {
+      const prev = state.temperature;
+      const next = parseFloat(e.target.value);
+      state.holdDirection = next > prev ? 1 : next < prev ? -1 : 0;
+      setTemperature(next);
+      drawTemperatureChart();
+    });
+
+    // Хөргөх / Халаах товчнууд (удаан дарах болон ганц даралтыг дэмжинэ)
+    function startHold(dir) {
+      state.holdDirection = dir;
+      setTemperature(state.temperature + dir * 2.5);
+      drawTemperatureChart();
+    }
+
+    function stopHold() {
+      state.holdDirection = 0;
+      const { phase, transition } = evaluateMatterState(state.temperature, state.substanceKey);
+      updateUI(phase, transition);
+    }
+
+    els.coolBtn.addEventListener('pointerdown', () => startHold(-1));
+    els.heatBtn.addEventListener('pointerdown', () => startHold(1));
+    window.addEventListener('pointerup', stopHold);
+    window.addEventListener('pointercancel', stopHold);
+
+    els.coolBtn.addEventListener('click', () => {
+      state.holdDirection = -1;
+      setTemperature(state.temperature - 5);
+      drawTemperatureChart();
+    });
+
+    els.heatBtn.addEventListener('click', () => {
+      state.holdDirection = 1;
+      setTemperature(state.temperature + 5);
+      drawTemperatureChart();
+    });
+
+    els.resetBtn.addEventListener('click', () => {
+      state.holdDirection = 0;
+      state.history = [];
+      selectSubstance('water');
+      setTemperature(25);
+      drawTemperatureChart();
+    });
+
+    // Төлөвт шууд шилжих товчнууд
+    els.presetSolidBtn.addEventListener('click', () => {
+      const sub = SUBSTANCES[state.substanceKey];
+      state.holdDirection = -1;
+      if (sub.sublimateOnly) {
+        setTemperature(-86);
+      } else {
+        setTemperature(Math.max(-90, sub.meltTemp - 25));
+      }
+      drawTemperatureChart();
+    });
+
+    els.presetLiquidBtn.addEventListener('click', () => {
+      const sub = SUBSTANCES[state.substanceKey];
+      state.holdDirection = 0;
+      if (sub.sublimateOnly) {
+        // Сублимацлах бодисыг сонгосон үед шингэн төлөвийг үзүүлэхийн тулд Ус руу эсвэл шилжилтийн завсар руу шилжүүлнэ
+        selectSubstance('water');
+        setTemperature(25);
+      } else {
+        const midTemp = (sub.meltTemp + sub.boilTemp) / 2;
+        setTemperature(midTemp);
+      }
+      drawTemperatureChart();
+    });
+
+    els.presetGasBtn.addEventListener('click', () => {
+      const sub = SUBSTANCES[state.substanceKey];
+      state.holdDirection = 1;
+      if (sub.sublimateOnly) {
+        setTemperature(25);
+      } else {
+        setTemperature(Math.min(150, sub.boilTemp + 25));
+      }
+      drawTemperatureChart();
+    });
+
+    document.querySelectorAll('.substance-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectSubstance(btn.dataset.substance);
+      });
+    });
+
+    els.clearGraphBtn.addEventListener('click', () => {
+      state.history = [{ time: state.simTime, temp: state.temperature }];
+      drawTemperatureChart();
+    });
+
+    window.addEventListener('resize', () => {
+      resizeCanvases();
+      drawTemperatureChart();
+    });
+
+    // Үндсэн хөдөлгөөнт давталт
+    let lastTimestamp = performance.now();
+
+    function animationLoop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
+      lastTimestamp = now;
+      state.simTime += dt;
+
+      // Хэрэв товч дарж халааж эсвэл хөргөж байвал температурыг тасралтгүй өөрчлөх
+      if (state.holdDirection !== 0) {
+        const nextT = state.temperature + state.holdDirection * 18 * dt;
+        setTemperature(nextT, false);
+      }
+
+      // Графикт тогтмол давтамжтай цэг нэмэх
+      state.sampleAccum += dt;
+      if (state.sampleAccum >= 0.15) {
+        state.sampleAccum = 0;
+        state.history.push({ time: state.simTime, temp: state.temperature });
+        if (state.history.length > 240) {
+          state.history.shift();
+        }
+        drawTemperatureChart();
+      }
+
+      const { phase, transition } = evaluateMatterState(state.temperature, state.substanceKey);
+      updateAndDrawParticles(dt, phase, transition);
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    // Симуляцийг эхлүүлэх
+    window.addEventListener('DOMContentLoaded', () => {
+      resizeCanvases();
+      selectSubstance('water');
+      setTemperature(25);
+      drawTemperatureChart();
+      requestAnimationFrame(animationLoop);
+    });
+  </script>
+</body>
+</html>
